@@ -2187,6 +2187,13 @@ footer img {
   text-align: center;
 }
 
+.footer-details .footer-legal {
+  max-width: 680px;
+  color: #727b73;
+  font-size: 0.58rem;
+  line-height: 1.5;
+}
+
 .footer-requisites {
   display: flex;
   flex-wrap: wrap;
