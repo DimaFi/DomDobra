@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import ReviewSort from "./ReviewSort"
+import initialReviewFile from "./initial-reviews.json"
+import { loadReviewFile, parseReviewFile, sortReviews, averageRating, reviewCount, reviewDate, type Review } from "./review-model"
 
 import logo from "@/assets/logo-site-optimized.webp"
 
@@ -285,119 +288,7 @@ const documentItems = [
   },
 ]
 
-const familyReviews = [
-  {
-    name: "Марина Свердлова",
-
-    relation: "Знаток города · 6 уровень",
-
-    date: "22 октября 2022",
-
-    order: 7,
-
-    rating: 5,
-
-    text: "Очень хороший пансионат. Работают очень добрые люди, хороший уход. Чистота и уют. Пятиразовое питание, на кухне работают профессионалы, обеды вкусные и полезные. В комнатах все с удобствами, живут по два человека. Я очень рада, что узнала и познакомилась с хозяйкой пансионата Позитив. Персонал весь приветливый, заботливый, отзывчивый. Спасибо, что есть такие люди, которые не оставят стариков в беде.",
-
-    traits: ["Уход", "Чистота и уют"],
-  },
-
-  {
-    name: "Елена",
-
-    relation: "дочь постояльца",
-
-    date: "Август 2026",
-
-    order: 6,
-
-    rating: 5,
-
-    text: "Спокойная атмосфера, внимательное отношение и регулярная связь с семьёй. Видно, что сотрудники знают привычки каждого человека.",
-
-    traits: ["Внимательность", "Связь с семьёй"],
-  },
-
-  {
-    name: "Александр",
-
-    relation: "сын постоялицы",
-
-    date: "Июль 2026",
-
-    order: 5,
-
-    rating: 5,
-
-    text: "Особенно ценим доброжелательность команды и аккуратный уход. В комнатах уютно, а обо всех важных изменениях сообщают вовремя.",
-
-    traits: ["Уход", "Домашний уют"],
-  },
-
-  {
-    name: "Марина",
-
-    relation: "внучка постояльца",
-
-    date: "Июнь 2026",
-
-    order: 4,
-
-    rating: 5,
-
-    text: "Дедушка быстро освоился и стал спокойнее. Нравится, что здесь есть понятный распорядок, общение и бережное внимание каждый день.",
-
-    traits: ["Адаптация", "Общение"],
-  },
-
-  {
-    name: "Ольга",
-
-    relation: "дочь постоялицы",
-
-    date: "Май 2026",
-
-    order: 3,
-
-    rating: 4,
-
-    text: "Для нашей семьи важнее всего были безопасность и человеческое отношение. Здесь к просьбам прислушиваются и спокойно отвечают на вопросы.",
-
-    traits: ["Безопасность", "Отзывчивость"],
-  },
-
-  {
-    name: "Сергей",
-
-    relation: "сын постояльца",
-
-    date: "Апрель 2026",
-
-    order: 2,
-
-    rating: 5,
-
-    text: "Порадовали чистота, питание и внимательный персонал. Можно быть на связи и понимать, как проходит день близкого человека.",
-
-    traits: ["Чистота", "Питание"],
-  },
-
-  {
-    name: "Наталья",
-
-    relation: "племянница постоялицы",
-
-    date: "Март 2026",
-
-    order: 1,
-
-    rating: 5,
-
-    text: "Тёплое, спокойное место без ощущения больницы. Сотрудники помогают деликатно, а в общении чувствуется искренняя забота.",
-
-    traits: ["Тёплая атмосфера", "Деликатность"],
-  },
-]
+const initialReviews = parseReviewFile(initialReviewFile).reviews
 
 const staffMembers = [
   { name: "Бизяева Тамара Анатольевна", role: "Генеральный директор", photo: tamaraBizyaevaPhoto },
@@ -449,7 +340,7 @@ function getGalleryPosition(itemIndex: number, activeIndex: number) {
   return offset < 0 ? "is-hidden-left" : "is-hidden-right"
 }
 
-function useReveal() {
+function useReveal(dependency: unknown = null) {
   useEffect(() => {
     const elements = document.querySelectorAll<HTMLElement>(".reveal")
 
@@ -470,7 +361,7 @@ function useReveal() {
     elements.forEach((element) => observer.observe(element))
 
     return () => observer.disconnect()
-  }, [])
+  }, [dependency])
 }
 
 function ArrowIcon() {
@@ -1417,6 +1308,7 @@ export default function App() {
   const headerRef = useRef<HTMLElement>(null)
 
   const [reviewSort, setReviewSort] = useState("newest")
+  const [familyReviews, setFamilyReviews] = useState<Review[]>(initialReviews)
 
   const [galleryIndex, setGalleryIndex] = useState(0)
 
@@ -1458,15 +1350,38 @@ export default function App() {
   const isFallsArticlePage =
     window.location.pathname.replace(/\/+$/, "") === "/articles/pochemu-pozhiloy-chelovek-padaet"
 
-  const sortedReviews = [...familyReviews].sort((first, second) =>
-    reviewSort === "rating"
-      ? second.rating - first.rating || second.order - first.order
-      : reviewSort === "oldest"
-        ? first.order - second.order
-        : second.order - first.order,
-  )
+  const sortedReviews = sortReviews(familyReviews, reviewSort)
+  const reviewAverage = averageRating(familyReviews)
 
-  useReveal()
+  useEffect(() => {
+    if (!isReviewsPage) return
+    let controller: AbortController | undefined
+    let stopped = false
+    let loading = false
+    const refresh = async () => {
+      if (document.visibilityState === "hidden" || loading) return
+      loading = true
+      controller = new AbortController()
+      try {
+        const file = await loadReviewFile(controller.signal)
+        if (!stopped) setFamilyReviews(file.reviews)
+      } catch { /* Keep the last readable reviews during network or upload errors. */ }
+      finally { loading = false }
+    }
+    void refresh()
+    const interval = window.setInterval(refresh, 30000)
+    window.addEventListener("focus", refresh)
+    document.addEventListener("visibilitychange", refresh)
+    return () => {
+      stopped = true
+      controller?.abort()
+      window.clearInterval(interval)
+      window.removeEventListener("focus", refresh)
+      document.removeEventListener("visibilitychange", refresh)
+    }
+  }, [isReviewsPage])
+
+  useReveal(familyReviews)
 
   useEffect(() => {
     if (isReviewsPage || isPricesPage || isPrivacyPage || isArticlesPage || isChooseHomeArticlePage || isStrokeCareArticlePage || isFallsArticlePage || !window.location.hash) return
@@ -1696,9 +1611,9 @@ export default function App() {
             </p>
             <div
               className="reviews-summary"
-              aria-label="Средняя оценка 4,9 из 5"
+              aria-label={familyReviews.length ? "Средняя оценка " + reviewAverage + " из 5" : "Отзывов пока нет"}
             >
-              <strong>4,9</strong>
+              <strong>{reviewAverage}</strong>
               <span className="review-stars" aria-hidden="true">
                 ★★★★★
               </span>
@@ -1714,28 +1629,19 @@ export default function App() {
               <div>
                 <p className="eyebrow">Истории семей</p>
                 <h2 id="reviews-list-title">Все отзывы</h2>
-                <span>6 отзывов</span>
+                <span aria-live="polite">{reviewCount(familyReviews.length)}</span>
               </div>
-              <label className="review-sort">
-                <span>Сортировка</span>
-                <select
-                  value={reviewSort}
-                  onChange={(event) => setReviewSort(event.target.value)}
-                >
-                  <option value="newest">Сначала новые</option>
-                  <option value="oldest">Сначала старые</option>
-                  <option value="rating">По оценке</option>
-                </select>
-              </label>
+              <ReviewSort value={reviewSort} onChange={setReviewSort} />
             </div>
 
+            {!familyReviews.length && <p>Здесь появятся отзывы семей.</p>}
             <div className="reviews-grid">
               {sortedReviews.map((review, index) => (
                 <article
                   className={
                     "review-card reveal reveal-delay-" + ((index % 3) + 1)
                   }
-                  key={review.name + "-" + review.date}
+                  key={review.id}
                 >
                   <div className="review-card-top">
                     <div className="review-avatar" aria-hidden="true">
@@ -1745,7 +1651,7 @@ export default function App() {
                       <h3>{review.name}</h3>
                       <p>{review.relation}</p>
                     </div>
-                    <time>{review.date}</time>
+                    <time dateTime={review.date}>{reviewDate(review)}</time>
                   </div>
                   <div
                     className="review-stars"
@@ -1754,7 +1660,7 @@ export default function App() {
                     {"★".repeat(review.rating)}
                     <span>{"★".repeat(5 - review.rating)}</span>
                   </div>
-                  <blockquote>«{review.text}»</blockquote>
+                  <blockquote style={{ whiteSpace: "pre-line" }}>«{review.text}»</blockquote>
                   <div className="review-traits">
                     {review.traits.map((trait) => (
                       <span key={trait}>{trait}</span>

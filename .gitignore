@@ -20,3 +20,6 @@ output/*.zip
 # beside it.
 /.plugins/
 /.opencode-skills/
+
+# Local backups made before reviews editor installation
+output/before-reviews-editor-*/
