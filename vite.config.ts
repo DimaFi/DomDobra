@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
       rollupOptions: {
-        input: { main: path.resolve(__dirname, 'index.html'), owner: path.resolve(__dirname, 'owner-otzyvy-a7c49e2b/index.html') },
+        input: { main: path.resolve(__dirname, 'index.html'), owner: path.resolve(__dirname, 'owner-otzyvy-change/index.html') },
       },
     },
     plugins: [

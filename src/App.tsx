@@ -69,9 +69,13 @@ const primaryPhone = "8 (8512) 48-19-18"
 const primaryPhoneHref = "tel:+78512481918"
 const secondaryPhone = "8 (927) 501-25-91"
 const secondaryPhoneHref = "tel:+79275012591"
-const messengerPhone = "+7 (917) 081-13-27"
-const telegramUrl = "https://t.me/+79170811327"
-const maxUrl = "https://max.ru/+79170811327"
+const messengerPhone = "+7 (927) 501-25-91"
+const telegramUrl = "https://t.me/+79275012591"
+// MAX requires the profile invitation URL copied from the app.
+const maxUrl = ""
+// Add the VK community URL here when the owner provides it.
+const vkUrl = ""
+const whatsappUrl = "https://wa.me/qr/OECBVYXFE7MIK1?s=r"
 const contactEmail = "nko.pozitiv@bk.ru"
 const organizationName = "ООО «Позитив-Благоденствие»"
 const organizationLegalName = "ОБЩЕСТВО С ОГРАНИЧЕННОЙ ОТВЕТСТВЕННОСТЬЮ \"ПОЗИТИВ-БЛАГОДЕНСТВИЕ\""
@@ -372,7 +376,7 @@ function ArrowIcon() {
   )
 }
 
-function SocialIcon({ name }: { name: "telegram" | "max" }) {
+function SocialIcon({ name }: { name: "telegram" | "max" | "whatsapp" | "vk" }) {
   return <img className="social-logo" src={`/social/${name}.png`} alt="" />
 }
 
@@ -385,12 +389,17 @@ function SocialLinks({ className, showLabels = false }: SocialLinksProps) {
   const networks = [
     { name: "telegram" as const, label: "Telegram", href: telegramUrl, ariaLabel: `Telegram: ${messengerPhone}` },
     { name: "max" as const, label: "MAX", href: maxUrl, ariaLabel: `MAX: ${messengerPhone}` },
+    { name: "whatsapp" as const, label: "WhatsApp", href: whatsappUrl, ariaLabel: "WhatsApp" },
+    { name: "vk" as const, label: "ВКонтакте", href: vkUrl, ariaLabel: "ВКонтакте" },
   ]
 
   return (
     <div className={`social-cluster ${className}`} aria-label="Социальные сети">
       {networks.map((network) => (
-        <a key={network.name} href={network.href} target="_blank" rel="noreferrer" aria-label={network.ariaLabel}>
+        <a key={network.name} href={network.href || undefined} target={network.href ? "_blank" : undefined} rel={network.href ? "noreferrer" : undefined}
+          role={network.href ? undefined : "link"} aria-disabled={network.href ? undefined : true}
+          aria-label={network.href ? network.ariaLabel : network.ariaLabel + " — ссылка пока не добавлена"}
+          title={network.href ? network.ariaLabel : network.label + " — ссылка пока не добавлена"}>
           <SocialIcon name={network.name} />
           {showLabels ? ` ${network.label}` : null}
         </a>
@@ -1269,7 +1278,7 @@ function PrivacyPage() {
           <section className="privacy-section reveal">
             <h2>6. Cookie и сторонние ресурсы</h2>
             <p>Сайт может использовать технические cookie, необходимые для корректного отображения, сохранения технических настроек и безопасности. На дату этой редакции на Сайте не подключены рекламные cookie, рекламные пиксели и системы поведенческого профилирования.</p>
-            <p>На Сайте размещены ссылки на Telegram и MAX, а также встроенная интерактивная карта OpenStreetMap. При переходе по ссылке или отображении встроенного элемента соответствующий сторонний сервис может обрабатывать техническую информацию в соответствии со своими правилами. Оператор не определяет порядок обработки данных такими сервисами.</p>
+            <p>На Сайте представлены кнопки Telegram, MAX, WhatsApp и ВКонтакте, а также встроенная интерактивная карта OpenStreetMap. При переходе по ссылке или отображении встроенного элемента соответствующий сторонний сервис может обрабатывать техническую информацию в соответствии со своими правилами. Оператор не определяет порядок обработки данных такими сервисами.</p>
             <p>Посетитель может ограничить cookie в настройках браузера; это может повлиять на работу отдельных функций сайта. При подключении аналитики, рекламных технологий или других сервисов этот раздел будет обновлён до начала их использования.</p>
           </section>
 

@@ -4819,3 +4819,7 @@ footer a {
   .header-phone{font-size:.86rem;gap:6px}
   .menu-toggle{margin-left:0}
 }
+
+/* Placeholder social icons keep their layout without navigating to an empty URL. */
+.social-cluster a[aria-disabled="true"] { cursor: default; }
+.social-cluster a[aria-disabled="true"]:hover { transform: none; }

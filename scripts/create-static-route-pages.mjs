@@ -69,7 +69,7 @@ const organizationSchema = {
   logo: `${siteUrl}/favicon-positive-blagodenstvie.png`,
   telephone: ['+78512481918', '+79275012591'],
   address: { '@type': 'PostalAddress', streetAddress: 'улица Бехтерева, строение 20Б', addressLocality: 'Астрахань', addressRegion: 'Астраханская область', postalCode: '414014', addressCountry: 'RU' },
-  sameAs: ['https://t.me/+79170811327', 'https://max.ru/+79170811327'],
+  sameAs: ['https://t.me/+79275012591'],
 }
 
 await writeFile(resolve(distDirectory, 'index.html'), withMetadata(rootPage, {
